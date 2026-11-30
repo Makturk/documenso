@@ -50,7 +50,10 @@ Lisans: AGPL-3.0 (upstream) — bu depo herkese açık kaynak olarak durur (canl
   Supabase) → **yalnız `documenso` servisine dokun**, her zaman `--no-deps`.
 - `.env`: Documenso ayarları. `NEXT_PUBLIC_DISABLE_SIGNUP=true` — hesap açma kapalı; imza
   tamamlandı sayfasındaki "hesap aç" paneli görünmez (yedek: `.env.bak-2026-10-16-pre-disable-signup`).
-- Canlı (2026-11-15, v2.20.0, varsayılan dal `3152607` = #4 + #5): `ghcr.io/makturk/documenso:atlas-3152607d001c`
+- Canlı (2026-11-30, v2.20.0, varsayılan dal `4eaf899` = #7 nodemailer-resend 6.0.1 + #8 effect 3.22): `ghcr.io/makturk/documenso:atlas-4eaf89906025`
+  (göç yok → geri dönüş doğrudan `atlas-3152607d001c`; yedek `compose.yml.bak-imgupd-2026-11-30-pre-4eaf899`; trivy 0/0;
+  uçtan uca imza denemesi geçti: Türkçe imza sayfası + firma adı → COMPLETED, imzalı PDF /ByteRange, BackgroundJob'lar COMPLETED).
+- Önceki canlı (2026-11-15, v2.20.0, varsayılan dal `3152607` = #4 + #5): `ghcr.io/makturk/documenso:atlas-3152607d001c`
   (madde 6; göç yok → geri dönüş doğrudan `atlas-4790c293c596`, daha önce `atlas-e7e87154b6f3`;
   yedek `compose.yml.bak-imgupd-2026-11-15-pre-3152607`).
   DB `ghcr.io/makturk/documenso:atlas-postgres-15.20-trixie-20261115-3152607` (madde 7; yedek
