@@ -30,7 +30,7 @@ Upstream: documenso/documenso **v2.20.0**. Değişiklikler (`atlas/v2.20.0-tr` d
    `apk upgrade`; runner aşamasından global npm/npx/corepack silinir (`start.sh` göçü
    `node_modules/.bin/prisma` ile çalıştırır). Kök `package.json` `overrides`: `body-parser@1`,
    `follow-redirects`, `systeminformation`, `undici@7`, `@prisma/config → deepmerge-ts ^8`;
-   `sharp` 0.35.5; `nodemailer` ^10 (upstream #3602 ile aynı, `mailchannels.ts` dahil).
+   `sharp` 0.35.5; `@prisma/config → effect ^3.22.1` (CVE-2026-121707, 2026-11-30); `nodemailer` ^10 (upstream #3602 ile aynı, `mailchannels.ts` dahil).
    `@documenso/nodemailer-resend` 6.0.1 (2026-11-30; upstream ile aynı, nodemailer 10 + resend 6 ister).
    Upstream bu sürümleri yakalayınca override'lar silinebilir.
 7. **Veritabanı imajı** `docker/atlas-postgres/` → `ghcr.io/makturk/documenso:atlas-postgres-<PG_TAG>-<YYYYMMDD>-<kısa sha>` (ilk derleme `…-20261115` sha'sız)
