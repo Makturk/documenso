@@ -30,9 +30,9 @@ Upstream: documenso/documenso **v2.20.0**. Değişiklikler (`atlas/v2.20.0-tr` d
    `apk upgrade`; runner aşamasından global npm/npx/corepack silinir (`start.sh` göçü
    `node_modules/.bin/prisma` ile çalıştırır). Kök `package.json` `overrides`: `body-parser@1`,
    `follow-redirects`, `systeminformation`, `undici@7`, `@prisma/config → deepmerge-ts ^8`;
-   `sharp` 0.35.5; `nodemailer` ^10 (upstream #3602 ile aynı, `mailchannels.ts` dahil).
-   `@documenso/nodemailer-resend` 5.0.0'da kaldı (6.0.1 npm 7 gün kuralına takıldı; çalışma
-   anında nodemailer'a bağlı değil). Upstream bu sürümleri yakalayınca override'lar silinebilir.
+   `sharp` 0.35.5; `@prisma/config → effect ^3.22.1` (CVE-2026-121707, 2026-11-30); `nodemailer` ^10 (upstream #3602 ile aynı, `mailchannels.ts` dahil).
+   `@documenso/nodemailer-resend` 6.0.1 (2026-11-30; upstream ile aynı, nodemailer 10 + resend 6 ister).
+   Upstream bu sürümleri yakalayınca override'lar silinebilir.
 7. **Veritabanı imajı** `docker/atlas-postgres/` → `ghcr.io/makturk/documenso:atlas-postgres-<PG_TAG>-<YYYYMMDD>-<kısa sha>` (ilk derleme `…-20261115` sha'sız)
    (iş akışı `atlas-postgres-image.yml`: ilgili yol push'u, her pazartesi, elle). Resmi
    `postgres:15.x-trixie` + `gosu` aynı sürümün kaynağından güncel Go ile (resmi ikili Go 1.24.6 →
@@ -43,112 +43,9 @@ Upstream: documenso/documenso **v2.20.0**. Değişiklikler (`atlas/v2.20.0-tr` d
 
 Lisans: AGPL-3.0 (upstream) — bu depo herkese açık kaynak olarak durur (canlı imajın kaynağı).
 
-## Canlı düzen (166.1.94.181, `/opt/documenso/`)
-- `compose.yml`: proje `documenso-production`; servisler `database` (postgres:15, kendi birimi) +
-  `documenso` (imaj satırının yanında yorum olarak geri dönüş imajı). Traefik (`dokploy-network`)
-  `imza.atlassolo.com` → konteyner 3000. Aynı kutuda başka servisler var (reBildir, asistan,
-  Supabase) → **yalnız `documenso` servisine dokun**, her zaman `--no-deps`.
-- `.env`: Documenso ayarları. `NEXT_PUBLIC_DISABLE_SIGNUP=true` — hesap açma kapalı; imza
-  tamamlandı sayfasındaki "hesap aç" paneli görünmez (yedek: `.env.bak-2026-10-16-pre-disable-signup`).
-- Canlı (2026-11-14, v2.20.0): `ghcr.io/makturk/documenso:atlas-4790c293c596` (trivy sertleştirmesi,
-  madde 6; göç yok → geri dönüş doğrudan `atlas-e7e87154b6f3`, yedek `compose.yml.bak-imgupd-2026-11-14-pre-documenso`).
-  DB (2026-11-15) `ghcr.io/makturk/documenso:atlas-postgres-15.20-trixie-20261115` (madde 7; yedek
-  `/opt/atlas/backup/tools/documenso-db-2026-11-15-pre-atlas-postgres.dump`, `compose.yml.bak-imgupd-2026-11-15`;
-  geri dönüş `postgres:15.20-trixie`). Önceki: `postgres:15.19-trixie` (yedek
-  `/opt/atlas/backup/tools/documenso-db-2026-11-14-pre-pg15.20.dump`, `compose.yml.bak-imgupd-2026-11-14`).
-  Kutu: 144.76.18.83.
-- Uçtan uca canlı test (2026-11-15, iki kez): Atlas'ın ortak Documenso hesabıyla belge (dil tr,
-  `atlas-sender:` firma adı, `distributionMethod: NONE`) → `/sign/<token>?lang=tr` Türkçe + firma adı →
-  imza → COMPLETED, mühürlü PDF dijital imzası geçerli, sertifika Türkçe, 6 webhook 200 → test belgesi silindi.
-- Önceki canlı (2026-10-16, v2.20.0): `ghcr.io/makturk/documenso:atlas-e7e87154b6f3` (`?lang` yönlendirmede
-  korunur; göç yok → geri dönüş doğrudan `atlas-f7139de41f00`, yedek `compose.yml.bak-2026-10-16-pre-lang-redirect`).
-  v2.20.0'a ilk geçiş `atlas-f7139de41f00` ile — 2 göç uygulandı. Önceki: `atlas-b85c01246f17` (v2.16.0; yalnız göç öncesi yedekle geri dönülür:
-  `/root/documenso-2026-10-16-pre-v2.20.0.dump`, `compose.yml.bak-2026-10-16-pre-v2.20.0`).
-- İlk Atlas öncesi imaj (v2.16.0, 2026-07-21 derlemesi):
-  `documenso/documenso@sha256:945bd2c04306bd5d78def0c4ceafdffb6b0a106cd6a2543db5acda9a6424b2d9`
-
-## Upstream güncelleme (aylık issue geldiğinde)
-
-Önce issue'yu oku: **güvenlik duyurusu** varsa bekletme; yoksa birkaç sürümü toplu taşımak da olur.
-"Yeni veritabanı göçü" sayısı > 0 ise geri dönüş yedekten yapılır (adım 5).
-
-**1. Upstream'i birleştir** (yerel kopya `~/Projects/atlas-documenso`):
-```bash
-git checkout atlas/v2.16.0-tr && git pull
-scripts/atlas/upgrade.sh v2.21.0
-```
-Betik `atlas/v2.21.0-tr` dalını upstream etiketinden açar, Atlas commit'lerini üstüne taşır (bizim
-sildiğimiz upstream iş akışlarındaki çakışmaları kendisi çözer), `ATLAS_BASE_TAG` ve imaj etiketini
-günceller, çeviri kataloğunu yeniden çıkarır ve eksik müşteri metinlerini listeler. Gerçek çakışmada
-durur: çöz → `git cherry-pick --continue` → kalan commit'leri elle `git cherry-pick`.
-Issue'daki "ortak değişen dosyalar"a (bugün `root.tsx`, `entry.server.tsx`,
-`document-signing-page-view-v1.tsx`) özellikle bak: `?lang=` ve firma adı hâlâ çalışıyor mu.
-
-**2. Çevir**: `python3 scripts/atlas/untranslated.py` → listelenenleri
-`packages/lib/translations/tr/web.po`'da çevir (yer tutucular `{x}`, `<0>…</0>` aynen kalır), tekrar
-çalıştır → `0 çevrilmemiş`. ATLAS.md'nin ilk satırındaki sürümü güncelle. Commit.
-
-**3. İmajı derle**: `git push -u origin atlas/v2.21.0-tr` → Actions `atlas-image` (~30–40 dk) →
-`ghcr.io/makturk/documenso:atlas-<12 haneli sha>`. Canlıda her zaman bu **değişmez** sha etiketini kullan.
-
-**4. Deneme konteynerinde doğrula** (canlıya dokunmadan, 166'da):
-```bash
-cd /opt/documenso
-IMG=ghcr.io/makturk/documenso:atlas-<sha>
-docker pull $IMG
-```
-- **Göç YOKSA**: canlı veritabanını kullanabilir (şema değişmez):
-  ```bash
-  docker run -d --name documenso-deneme --env-file .env --network documenso-production_default \
-    -v /opt/documenso/cert.p12:/opt/documenso/cert.p12:ro -p 127.0.0.1:3901:3000 $IMG
-  ```
-- **Göç VARSA**: deneme konteyneri açılışta göçleri çalıştırır → canlı veritabanına BAĞLAMA.
-  Yedekten geçici bir veritabanı kur ve onu kullan:
-  ```bash
-  docker exec documenso-production-database-1 sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > /root/documenso-deneme.dump
-  docker run -d --name documenso-deneme-db --network documenso-production_default \
-    -e POSTGRES_USER=deneme -e POSTGRES_PASSWORD=deneme -e POSTGRES_DB=deneme postgres:15
-  docker exec -i documenso-deneme-db pg_restore -U deneme -d deneme --no-owner < /root/documenso-deneme.dump
-  # .env'in kopyasında DATABASE_URL / DIRECT_URL'i documenso-deneme-db'ye çevir → --env-file .env.deneme
-  ```
-  (`.env` değerlerini ekrana/sohbete basma. `.env` kabukla `source` edilemez (boşluklu değer var);
-  veritabanı kullanıcı/adı yukarıdaki gibi konteynerin kendi ortamından okunur.)
-- Bilgisayardan: `ssh -L 3901:127.0.0.1:3901 root@166.1.94.181` → `http://localhost:3901`.
-  Kontrol: gerçek bir imza bağlantısının yolu `/sign/<token>?lang=tr` (yalnız açıp bak, imzalama) →
-  Türkçe + başlıkta firma adı; `curl -s -o /dev/null -w '%{http_code}' 'http://localhost:3901/admin/users.data?_routes=routes%2F_authenticated%2B%2Fadmin%2B%2Fusers._index'`
-  → 302 ya da 202 + gövde `["SingleFetchRedirect",…,"/signin","status",302,…]` (v2.20.0 böyle döner;
-  girişsiz yönetici verisi yok — gövdede e-posta adresi olmamalı); konteyner günlüğünde hata yok (`docker logs documenso-deneme`).
-- `.env.deneme`'de e-postayı da kapat (`NEXT_PRIVATE_SMTP_HOST=127.0.0.1`, `NEXT_PRIVATE_SMTP_PORT=1`) ve
-  `NEXT_PUBLIC_WEBAPP_URL`/`NEXT_PRIVATE_INTERNAL_WEBAPP_URL`'i `http://localhost:3901` yap; kopya DB'de
-  webhook'u kapat (`update "Webhook" set enabled=false`) — yoksa deneme gerçek müşteriye hatırlatma, Atlas'a olay
-  gönderebilir. İmza sayfasını görmek için kopyada bir alıcıyı `NOT_SIGNED` + belgeyi `PENDING` yapabilirsin.
-- Yerelde `npm ci` Playwright tarayıcı indirmesinde takılırsa: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci`.
-- Bitince: `docker rm -f documenso-deneme documenso-deneme-db; rm -f /root/documenso-deneme.dump .env.deneme`
-
-**5. Canlıya al**:
-```bash
-cd /opt/documenso
-docker exec documenso-production-database-1 sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > /root/documenso-$(date +%F).dump   # göç varsa ŞART
-cp compose.yml compose.yml.bak-$(date +%F)
-# compose.yml → documenso.image: yeni sha etiketi; yorumdaki "geri dönüş" = bir önceki çalışan imaj
-docker compose up -d --no-deps documenso
-docker logs -f --since 2m documenso-production-documenso-1   # "Server listening"; hata yok
-```
-Sonra `https://imza.atlassolo.com` + yukarıdaki iki kontrol (Türkçe imza sayfası, `/admin` probu 302).
-Atlas'tan (demo kiracı) test adresine bir belge gönderip imzala → imzalı PDF + sertifika Türkçe mi.
-
-**6. Geri dönüş**:
-- Göç YOKSA: `compose.yml` imaj satırını yorumdaki önceki imaja çevir → `docker compose up -d --no-deps documenso`.
-- Göç VARSA: eski imaj yeni şemayla çalışmayabilir → önce `docker compose stop documenso`, yedeği geri yükle
-  (`docker exec -i documenso-production-database-1 sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < /root/documenso-<tarih>.dump`),
-  sonra eski imaj + `up -d --no-deps documenso`. Yedekten sonra imzalanan belgeler kaybolur → hızlı karar ver.
-
-**7. Kapat**:
-```bash
-gh repo edit Makturk/documenso --default-branch atlas/v2.21.0-tr   # aylık kontrol yeni daldan koşsun
-```
-Issue'yu kapat (hangi sha canlıda, göç vardı mı). Atlas tarafında `src/lib/esign/documenso.ts`
-yorumundaki sürüm notunu güncelle.
+## Canlı düzen ve güncelleme
+Canlı sunucu düzeni, imaj güncelleme, deneme ve geri dönüş adımları Atlas'ın özel deposunda
+(`docs/self-host/documenso-imza.md`). Bu açık depoda sunucu adresi, yol ya da yedek adı tutulmaz.
 
 ## Türkçe'yi upstream'e verme
 Upstream çevirileri **Crowdin** ile yönetiyor (`crowdin.yml`; kaynak `en/web.po`). Yeni dili
